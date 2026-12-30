@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #18181b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --btn: #f8fafc;
+      --btn-hover: #eef2f7;
+      --op: #fef08a;
+      --op-text: #854d0e;
+      --op-hover: #fde047;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #fee2e2;
+      --danger-text: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 1.5rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(290px, 360px) minmax(220px, 260px);
+      gap: 1.25rem;
+      align-items: start;
+      width: 100%;
+      max-width: 660px;
+    }
+
+    @media (max-width: 640px) {
+      .layout {
+        grid-template-columns: 1fr;
+        max-width: 360px;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      padding: 1.25rem;
+    }
+
+    .display {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+      text-align: right;
+    }
+
+    .expression-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      outline: none;
+      text-align: right;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    .status {
+      min-height: 1.25rem;
+      margin-top: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status.error {
+      color: var(--danger-text);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--btn);
+      color: var(--text);
+      border-radius: 10px;
+      height: 52px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.06s ease;
+    }
+
+    button:hover {
+      background: var(--btn-hover);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.op {
+      background: var(--op);
+      color: var(--op-text);
+      border-color: transparent;
+    }
+
+    button.op:hover {
+      background: var(--op-hover);
+    }
+
+    button.clear {
+      background: var(--danger);
+      color: var(--danger-text);
+      border-color: transparent;
+    }
+
+    button.equals {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    button.equals:hover {
+      background: var(--accent-hover);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .history-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .history-clear {
+      height: auto;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .history-empty {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .history-item {
+      width: 100%;
+      height: auto;
+      text-align: left;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .history-expr {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .history-res {
+      color: var(--text);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <section class="card" aria-label="Calculator">
+      <div class="display">
+        <input
+          id="expr"
+          class="expression-input"
+          type="text"
+          inputmode="decimal"
+          placeholder="0"
+          aria-label="Expression"
+          autocomplete="off"
+        />
+        <div id="status" class="status">Type an expression or click buttons</div>
+      </div>
+
+      <div class="grid">
+        <button type="button" class="clear" data-action="clear">C</button>
+        <button type="button" class="op" data-value="(">(</button>
+        <button type="button" class="op" data-value=")">)</button>
+        <button type="button" class="op" data-action="backspace">⌫</button>
+
+        <button type="button" class="op" data-value="^">xʸ</button>
+        <button type="button" class="op" data-value="%">%</button>
+        <button type="button" class="op" data-value="/">÷</button>
+        <button type="button" class="op" data-value="*">×</button>
+
+        <button type="button" data-value="7">7</button>
+        <button type="button" data-value="8">8</button>
+        <button type="button" data-value="9">9</button>
+        <button type="button" class="op" data-value="-">−</button>
+
+        <button type="button" data-value="4">4</button>
+        <button type="button" data-value="5">5</button>
+        <button type="button" data-value="6">6</button>
+        <button type="button" class="op" data-value="+">+</button>
+
+        <button type="button" data-value="1">1</button>
+        <button type="button" data-value="2">2</button>
+        <button type="button" data-value="3">3</button>
+        <button type="button" class="equals" data-action="equals">=</button>
+
+        <button type="button" data-value="0" style="grid-column: span 2;">0</button>
+        <button type="button" data-value=".">.</button>
+        <button type="button" class="op" data-value="**">**</button>
+      </div>
+    </section>
+
+    <aside class="card" aria-label="History">
+      <div class="history-header">
+        <h2>History</h2>
+        <button type="button" id="clear-history" class="history-clear">Clear</button>
+      </div>
+      <ul id="history-list" class="history-list">
+        <li class="history-empty">No calculations yet.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <script>
+    const input = document.getElementById("expr");
+    const statusEl = document.getElementById("status");
+    const historyList = document.getElementById("history-list");
+    const clearHistoryBtn = document.getElementById("clear-history");
+    const history = [];
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.classList.toggle("error", isError);
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = "";
+      if (history.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "history-empty";
+        empty.textContent = "No calculations yet.";
+        historyList.appendChild(empty);
+        return;
+      }
+
+      for (const item of history) {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-item";
+        btn.innerHTML = `<span class="history-expr"></span><span class="history-res"></span>`;
+        btn.querySelector(".history-expr").textContent = item.expression;
+        btn.querySelector(".history-res").textContent = `= ${item.result}`;
+        btn.addEventListener("click", () => {
+          input.value = item.result;
+          setStatus(`Loaded result from ${item.expression}`);
+          input.focus();
+        });
+        li.appendChild(btn);
+        historyList.appendChild(li);
+      }
+    }
+
+    async function evaluate() {
+      const expression = input.value.trim();
+      if (!expression) {
+        setStatus("Enter an expression first.", true);
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/calculate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expression }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          setStatus(data.error || "Calculation failed.", true);
+          return;
+        }
+        history.unshift({ expression, result: data.result });
+        if (history.length > 20) history.pop();
+        renderHistory();
+        input.value = data.result;
+        setStatus(`${expression} = ${data.result}`);
+      } catch {
+        setStatus("Network error while calculating.", true);
+      }
+    }
+
+    document.querySelectorAll(".grid button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const value = btn.dataset.value;
+        const action = btn.dataset.action;
+
+        if (value !== undefined) {
+          input.value += value;
+          input.focus();
+        } else if (action === "clear") {
+          input.value = "";
+          setStatus("Cleared");
+          input.focus();
+        } else if (action === "backspace") {
+          input.value = input.value.slice(0, -1);
+          input.focus();
+        } else if (action === "equals") {
+          evaluate();
+        }
+      });
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        evaluate();
+      } else if (event.key === "Escape") {
+        input.value = "";
+        setStatus("Cleared");
+      }
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      history.length = 0;
+      renderHistory();
+    });
+
+    input.focus();
+  </script>
+</body>
+</html>
